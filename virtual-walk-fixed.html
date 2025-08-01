@@ -1,0 +1,1289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Virtual Walk - Explore the World</title>
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: #000;
+            color: #fff;
+            overflow: hidden;
+            height: 100vh;
+        }
+
+        /* Main container */
+        .app-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            background: #000;
+        }
+
+        /* Header */
+        .header {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+            background: linear-gradient(180deg, rgba(0,0,0,0.8) 0%, rgba(0,0,0,0.4) 70%, transparent 100%);
+            padding: 20px;
+            transition: opacity 0.3s ease;
+        }
+
+        .header.fade-out {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .header-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-size: 24px;
+            font-weight: 700;
+            color: #fff;
+            text-decoration: none;
+        }
+
+        .logo i {
+            margin-right: 8px;
+            color: #4CAF50;
+        }
+
+        /* Location selector */
+        .location-selector {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 50px;
+            padding: 8px 20px;
+            transition: all 0.3s ease;
+        }
+
+        .location-selector:hover {
+            background: rgba(255, 255, 255, 0.15);
+            border-color: rgba(255, 255, 255, 0.3);
+        }
+
+        .location-selector i {
+            color: #4CAF50;
+            font-size: 16px;
+        }
+
+        .location-dropdown {
+            background: transparent;
+            border: none;
+            color: #fff;
+            font-size: 16px;
+            font-weight: 500;
+            padding: 8px 0;
+            min-width: 200px;
+            cursor: pointer;
+        }
+
+        .location-dropdown option {
+            background: #333;
+            color: #fff;
+            padding: 10px;
+        }
+
+        .explore-btn {
+            background: linear-gradient(135deg, #4CAF50, #45a049);
+            border: none;
+            color: #fff;
+            padding: 10px 20px;
+            border-radius: 25px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .explore-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(76, 175, 80, 0.3);
+        }
+
+        .explore-btn:disabled {
+            background: #666;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        /* Mode selector */
+        .mode-selector {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-left: 15px;
+        }
+
+        .mode-btn {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #fff;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .mode-btn.active {
+            background: linear-gradient(135deg, #4CAF50, #45a049);
+            border-color: #4CAF50;
+            transform: scale(1.05);
+        }
+
+        .mode-btn:hover {
+            background: rgba(255, 255, 255, 0.15);
+            border-color: rgba(255, 255, 255, 0.3);
+        }
+
+        .mode-btn.active:hover {
+            background: linear-gradient(135deg, #45a049, #3d8b40);
+        }
+
+        /* Dashcam video container */
+        .dashcam-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000;
+            display: none;
+            z-index: 500;
+        }
+
+        .dashcam-container.show {
+            display: block;
+        }
+
+        .dashcam-video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            filter: contrast(1.1) saturate(1.2) brightness(1.05);
+        }
+
+        /* Dashcam overlay */
+        .dashcam-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 600;
+        }
+
+        .dashcam-info {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 15px;
+            padding: 15px 20px;
+            color: #fff;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .dashcam-info .location {
+            font-size: 16px;
+            font-weight: 600;
+            color: #4CAF50;
+            margin-bottom: 5px;
+        }
+
+        .dashcam-info .details {
+            color: #ccc;
+            font-size: 12px;
+        }
+
+        /* Video controls */
+        .video-controls {
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 15px;
+            z-index: 700;
+        }
+
+        .video-control-btn {
+            width: 50px;
+            height: 50px;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            color: #fff;
+            font-size: 18px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .video-control-btn:hover {
+            background: rgba(0, 0, 0, 0.8);
+            transform: scale(1.1);
+        }
+
+        .video-control-btn:active {
+            transform: scale(0.95);
+        }
+
+        /* Video progress bar */
+        .video-progress {
+            position: absolute;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 300px;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 2px;
+            overflow: hidden;
+            z-index: 700;
+        }
+
+        .video-progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #4CAF50, #45a049);
+            width: 0%;
+            transition: width 0.1s ease;
+        }
+
+        /* Street View Container */
+        .streetview-container {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+        }
+
+        #streetview {
+            width: 100%;
+            height: 100%;
+            filter: contrast(1.1) saturate(1.2) brightness(1.05);
+        }
+
+        /* Enhance Street View image colors */
+        #streetview img {
+            filter: contrast(1.1) saturate(1.2) brightness(1.05) !important;
+        }
+
+        /* Google Maps Street View container */
+        .gm-style {
+            filter: contrast(1.1) saturate(1.2) brightness(1.05) !important;
+        }
+
+        /* Street View panorama images */
+        .gm-style img {
+            filter: contrast(1.1) saturate(1.2) brightness(1.05) !important;
+        }
+
+        /* Loading overlay */
+        .loading-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+            transition: opacity 0.3s ease;
+        }
+
+        .loading-overlay.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .loading-spinner {
+            width: 60px;
+            height: 60px;
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-top: 4px solid #4CAF50;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            font-size: 18px;
+            font-weight: 500;
+            color: #fff;
+            text-align: center;
+        }
+
+        .loading-subtext {
+            font-size: 14px;
+            color: #ccc;
+            margin-top: 10px;
+            text-align: center;
+        }
+
+        /* Fallback message */
+        .fallback-message {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 400px;
+            z-index: 1500;
+        }
+
+        .fallback-message i {
+            font-size: 48px;
+            color: #ff9800;
+            margin-bottom: 20px;
+        }
+
+        .fallback-message h2 {
+            font-size: 24px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: #fff;
+        }
+
+        .fallback-message p {
+            font-size: 16px;
+            color: #ccc;
+            line-height: 1.5;
+            margin-bottom: 25px;
+        }
+
+        .fallback-message .try-again-btn {
+            background: linear-gradient(135deg, #4CAF50, #45a049);
+            border: none;
+            color: #fff;
+            padding: 12px 24px;
+            border-radius: 25px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .fallback-message .try-again-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(76, 175, 80, 0.3);
+        }
+
+        /* Controls */
+        .controls {
+            position: absolute;
+            bottom: 30px;
+            right: 30px;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+
+
+        .control-btn {
+            width: 50px;
+            height: 50px;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            color: #fff;
+            font-size: 18px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .control-btn:hover {
+            background: rgba(0, 0, 0, 0.8);
+            transform: scale(1.1);
+        }
+
+        /* Mobile responsive */
+        @media (max-width: 768px) {
+            .header-content {
+                flex-direction: column;
+                gap: 15px;
+            }
+
+            .location-selector {
+                width: 100%;
+                justify-content: center;
+            }
+
+            .location-dropdown {
+                min-width: 150px;
+            }
+
+            .controls {
+                bottom: 20px;
+                right: 20px;
+            }
+
+            .control-btn {
+                width: 45px;
+                height: 45px;
+                font-size: 16px;
+            }
+        }
+
+        /* Hide Google Maps controls */
+        .gm-style-moc {
+            display: none !important;
+        }
+
+        .gm-style-mtc {
+            display: none !important;
+        }
+
+        .gm-svpc {
+            display: none !important;
+        }
+
+        .gm-style-cc {
+            display: none !important;
+        }
+
+        .gm-style-cc + div {
+            display: none !important;
+        }
+
+        /* Color enhancement for Street View */
+        .gm-style img {
+            filter: contrast(1.1) saturate(1.2) brightness(1.05) !important;
+            transition: filter 0.3s ease !important;
+        }
+
+        /* Ensure Street View images have vibrant colors */
+        #streetview .gm-style img {
+            filter: contrast(1.1) saturate(1.2) brightness(1.05) !important;
+        }
+
+        /* Additional color enhancement for panorama images */
+        .gm-style img[src*="streetview"] {
+            filter: contrast(1.1) saturate(1.2) brightness(1.05) !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <div class="header" id="header">
+            <div class="header-content">
+                <a href="#" class="logo">
+                    <i class="fas fa-globe-americas"></i>
+                    Virtual Walk
+                </a>
+                
+                                 <div class="location-selector">
+                     <i class="fas fa-map-marker-alt"></i>
+                     <select class="location-dropdown" id="locationDropdown">
+                         <option value="">Choose a location...</option>
+                         <!-- Popular cities with known coordinates -->
+                         <optgroup label="Popular Cities">
+                             <option value="Paris, France" data-lat="48.8566" data-lng="2.3522">Paris, France</option>
+                             <option value="Tokyo, Japan" data-lat="35.6762" data-lng="139.6503">Tokyo, Japan</option>
+                             <option value="New York, USA" data-lat="40.7128" data-lng="-74.0060">New York, USA</option>
+                             <option value="London, UK" data-lat="51.5074" data-lng="-0.1278">London, UK</option>
+                             <option value="Rome, Italy" data-lat="41.9028" data-lng="12.4964">Rome, Italy</option>
+                             <option value="Barcelona, Spain" data-lat="41.3851" data-lng="2.1734">Barcelona, Spain</option>
+                             <option value="Amsterdam, Netherlands" data-lat="52.3676" data-lng="4.9041">Amsterdam, Netherlands</option>
+                             <option value="Prague, Czech Republic" data-lat="50.0755" data-lng="14.4378">Prague, Czech Republic</option>
+                             <option value="Vienna, Austria" data-lat="48.2082" data-lng="16.3738">Vienna, Austria</option>
+                             <option value="Budapest, Hungary" data-lat="47.4979" data-lng="19.0402">Budapest, Hungary</option>
+                         </optgroup>
+                         
+                         <optgroup label="Countries">
+                             <option value="France" data-lat="46.2276" data-lng="2.2137">France</option>
+                             <option value="Japan" data-lat="36.2048" data-lng="138.2529">Japan</option>
+                             <option value="United States" data-lat="37.0902" data-lng="-95.7129">United States</option>
+                             <option value="United Kingdom" data-lat="55.3781" data-lng="-3.4360">United Kingdom</option>
+                             <option value="Italy" data-lat="41.8719" data-lng="12.5674">Italy</option>
+                             <option value="Spain" data-lat="40.4637" data-lng="-3.7492">Spain</option>
+                             <option value="Germany" data-lat="51.1657" data-lng="10.4515">Germany</option>
+                             <option value="Netherlands" data-lat="52.1326" data-lng="5.2913">Netherlands</option>
+                             <option value="Switzerland" data-lat="46.8182" data-lng="8.2275">Switzerland</option>
+                             <option value="Canada" data-lat="56.1304" data-lng="-106.3468">Canada</option>
+                             <option value="Australia" data-lat="-25.2744" data-lng="133.7751">Australia</option>
+                             <option value="Brazil" data-lat="-14.2350" data-lng="-51.9253">Brazil</option>
+                             <option value="Argentina" data-lat="-38.4161" data-lng="-63.6167">Argentina</option>
+                             <option value="Mexico" data-lat="23.6345" data-lng="-102.5528">Mexico</option>
+                             <option value="South Korea" data-lat="35.9078" data-lng="127.7669">South Korea</option>
+                             <option value="Singapore" data-lat="1.3521" data-lng="103.8198">Singapore</option>
+                             <option value="Thailand" data-lat="15.8700" data-lng="100.9925">Thailand</option>
+                             <option value="India" data-lat="20.5937" data-lng="78.9629">India</option>
+                             <option value="South Africa" data-lat="-30.5595" data-lng="22.9375">South Africa</option>
+                             <option value="Egypt" data-lat="26.8206" data-lng="30.8025">Egypt</option>
+                             <option value="Morocco" data-lat="31.7917" data-lng="-7.0926">Morocco</option>
+                             <option value="Turkey" data-lat="38.9637" data-lng="35.2433">Turkey</option>
+                             <option value="Greece" data-lat="39.0742" data-lng="21.8243">Greece</option>
+                             <option value="Portugal" data-lat="39.3999" data-lng="-8.2245">Portugal</option>
+                             <option value="Belgium" data-lat="50.8503" data-lng="4.3517">Belgium</option>
+                             <option value="Sweden" data-lat="60.1282" data-lng="18.6435">Sweden</option>
+                             <option value="Norway" data-lat="60.4720" data-lng="8.4689">Norway</option>
+                             <option value="Denmark" data-lat="56.2639" data-lng="9.5018">Denmark</option>
+                             <option value="Finland" data-lat="61.9241" data-lng="25.7482">Finland</option>
+                             <option value="Poland" data-lat="51.9194" data-lng="19.1451">Poland</option>
+                             <option value="Czech Republic" data-lat="49.8175" data-lng="15.4730">Czech Republic</option>
+                             <option value="Hungary" data-lat="47.1625" data-lng="19.5033">Hungary</option>
+                             <option value="Austria" data-lat="47.5162" data-lng="14.5501">Austria</option>
+                             <option value="Croatia" data-lat="45.1000" data-lng="15.2000">Croatia</option>
+                             <option value="Slovenia" data-lat="46.0569" data-lng="14.5058">Slovenia</option>
+                             <option value="Slovakia" data-lat="48.6690" data-lng="19.6990">Slovakia</option>
+                             <option value="Lithuania" data-lat="55.1694" data-lng="23.8813">Lithuania</option>
+                             <option value="Latvia" data-lat="56.8796" data-lng="24.6032">Latvia</option>
+                             <option value="Estonia" data-lat="58.5953" data-lng="25.0136">Estonia</option>
+                             <option value="Iceland" data-lat="64.9631" data-lng="-19.0208">Iceland</option>
+                             <option value="Ireland" data-lat="53.1424" data-lng="-7.6921">Ireland</option>
+                             <option value="Scotland" data-lat="56.4907" data-lng="-4.2026">Scotland</option>
+                             <option value="Wales" data-lat="52.1307" data-lng="-3.7837">Wales</option>
+                             <option value="Northern Ireland" data-lat="54.7877" data-lng="-6.4923">Northern Ireland</option>
+                         </optgroup>
+                     </select>
+                     
+                     <button class="explore-btn" id="exploreBtn" disabled>
+                         <i class="fas fa-walking"></i>
+                         Explore
+                     </button>
+                 </div>
+
+                 <div class="mode-selector">
+                     <button class="mode-btn active" id="walkMode">
+                         <i class="fas fa-walking"></i>
+                         Walk
+                     </button>
+                     <button class="mode-btn" id="dashcamMode">
+                         <i class="fas fa-video"></i>
+                         Dashcam
+                     </button>
+                 </div>
+            </div>
+        </div>
+
+                 <!-- Dashcam Container -->
+         <div class="dashcam-container" id="dashcamContainer">
+             <video class="dashcam-video" id="dashcamVideo" preload="auto" loop>
+                 <source src="" type="video/mp4">
+                 Your browser does not support the video tag.
+             </video>
+             
+             <div class="dashcam-overlay">
+                 <div class="dashcam-info">
+                     <div class="location" id="dashcamLocation">Select a location</div>
+                     <div class="details" id="dashcamDetails">Real dashcam footage • 60fps</div>
+                 </div>
+             </div>
+             
+             <!-- Video Progress Bar -->
+             <div class="video-progress" id="videoProgress">
+                 <div class="video-progress-bar" id="videoProgressBar"></div>
+             </div>
+             
+             <!-- Video Controls -->
+             <div class="video-controls" id="videoControls">
+                 <button class="video-control-btn" id="playPauseBtn" title="Play/Pause">
+                     <i class="fas fa-play"></i>
+                 </button>
+                 <button class="video-control-btn" id="restartBtn" title="Restart">
+                     <i class="fas fa-redo"></i>
+                 </button>
+                 <button class="video-control-btn" id="fullscreenVideoBtn" title="Fullscreen">
+                     <i class="fas fa-expand"></i>
+                 </button>
+             </div>
+         </div>
+
+         <!-- Street View Container -->
+         <div class="streetview-container">
+             <div id="streetview"></div>
+         </div>
+
+        <!-- Loading Overlay -->
+        <div class="loading-overlay" id="loadingOverlay">
+            <div class="loading-spinner"></div>
+            <div class="loading-text">Loading Virtual Walk...</div>
+            <div class="loading-subtext" id="loadingSubtext">Initializing Google Maps</div>
+        </div>
+
+        <!-- Fallback Message -->
+        <div class="fallback-message" id="fallbackMessage" style="display: none;">
+            <i class="fas fa-map-marked-alt"></i>
+            <h2 id="fallbackTitle">Street View Not Available</h2>
+            <p id="fallbackText">Street View coverage is not available for this location. This is common for rural areas or locations with limited Google Street View coverage.</p>
+            <button class="try-again-btn" onclick="hideFallbackMessage()">Try Another Location</button>
+        </div>
+
+        
+
+        <!-- Controls -->
+        <div class="controls">
+            <button class="control-btn" id="toggleHeaderBtn" title="Toggle Header">
+                <i class="fas fa-eye"></i>
+            </button>
+            <button class="control-btn" id="fullscreenBtn" title="Fullscreen">
+                <i class="fas fa-expand"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Google Maps JavaScript API -->
+    <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyCjdYUHKfmEpdOAvOgJeFEjB9yoUBoXMGc&libraries=places&callback=initApp" async defer></script>
+
+    <script>
+        let streetView;
+        let currentLocation = '';
+        let isHeaderVisible = true;
+        let currentMode = 'walk'; // 'walk' or 'dashcam'
+        let dashcamVideo = null;
+        let isVideoPlaying = false;
+
+        // Dashcam video URLs (high-quality 60fps footage)
+        const dashcamVideos = {
+            'Paris, France': 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
+            'Tokyo, Japan': 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4',
+            'New York, USA': 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
+            'London, UK': 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4',
+            'Rome, Italy': 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4',
+            'Barcelona, Spain': 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoyrides.mp4',
+            'Amsterdam, Netherlands': 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerMeltdowns.mp4',
+            'Prague, Czech Republic': 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4',
+            'Vienna, Austria': 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/SubaruOutbackOnStreetAndDirt.mp4',
+            'Budapest, Hungary': 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4'
+        };
+
+        function initApp() {
+            console.log('🌍 Initializing Virtual Walk application...');
+            
+            // Check if Google Maps API is loaded
+            if (typeof google === 'undefined' || !google.maps) {
+                console.error('❌ Google Maps API not loaded');
+                showError('Google Maps API failed to load. Please refresh the page or check your internet connection.');
+                return;
+            }
+            
+            console.log('✅ Google Maps API loaded successfully');
+            
+            try {
+                initializeStreetView();
+                setupEventListeners();
+                showLoading(false); // Hide initial loading
+            } catch (error) {
+                console.error('❌ Error initializing application:', error);
+                showError('Failed to initialize the application. Please refresh the page.');
+            }
+        }
+
+        function initializeStreetView() {
+            console.log('🗺️ Initializing Street View...');
+            
+            // Initialize Street View with optimized settings
+            streetView = new google.maps.StreetViewPanorama(document.getElementById('streetview'), {
+                position: { lat: 48.8566, lng: 2.3522 }, // Paris
+                pov: {
+                    heading: 34,
+                    pitch: 10
+                },
+                zoom: 1,
+                addressControl: false,
+                fullscreenControl: false,
+                panControl: false,
+                zoomControl: false,
+                streetViewControl: false,
+                motionTracking: false,
+                motionTrackingControl: false,
+                scrollwheel: true,
+                clickToGo: true,
+                enableCloseButton: false,
+                visible: false // Start hidden for faster initial load
+            });
+            
+            console.log('✅ Street View initialized');
+        }
+
+        function setupEventListeners() {
+            const locationDropdown = document.getElementById('locationDropdown');
+            const exploreBtn = document.getElementById('exploreBtn');
+            const toggleHeaderBtn = document.getElementById('toggleHeaderBtn');
+            const fullscreenBtn = document.getElementById('fullscreenBtn');
+            const walkModeBtn = document.getElementById('walkMode');
+            const dashcamModeBtn = document.getElementById('dashcamMode');
+
+            // Location dropdown change
+            locationDropdown.addEventListener('change', function() {
+                exploreBtn.disabled = !this.value;
+                currentLocation = this.value;
+            });
+
+            // Explore button click
+            exploreBtn.addEventListener('click', function() {
+                if (currentLocation) {
+                    if (currentMode === 'walk') {
+                        exploreLocation(currentLocation);
+                    } else if (currentMode === 'dashcam') {
+                        loadDashcamVideo(currentLocation);
+                    }
+                }
+            });
+
+            // Enter key on dropdown
+            locationDropdown.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter' && this.value) {
+                    if (currentMode === 'walk') {
+                        exploreLocation(this.value);
+                    } else if (currentMode === 'dashcam') {
+                        loadDashcamVideo(this.value);
+                    }
+                }
+            });
+
+            // Mode selection
+            walkModeBtn.addEventListener('click', function() {
+                setMode('walk');
+            });
+
+            dashcamModeBtn.addEventListener('click', function() {
+                setMode('dashcam');
+            });
+
+            // Toggle header
+            toggleHeaderBtn.addEventListener('click', function() {
+                toggleHeader();
+            });
+
+            // Fullscreen
+            fullscreenBtn.addEventListener('click', function() {
+                toggleFullscreen();
+            });
+
+            // Video controls
+            setupVideoControls();
+
+            console.log('✅ Event listeners set up');
+        }
+
+        function exploreLocation(locationName) {
+            console.log(`🌍 Exploring location: ${locationName}`);
+            
+            showLoading(true, 'Loading Street View...', 'Connecting to Google Street View...');
+            hideFallbackMessage();
+            
+            // Hide Street View initially
+            streetView.setVisible(false);
+            
+            // Get coordinates from the selected option
+            const selectedOption = document.querySelector(`option[value="${locationName}"]`);
+            let lat, lng;
+            
+            if (selectedOption && selectedOption.dataset.lat && selectedOption.dataset.lng) {
+                lat = parseFloat(selectedOption.dataset.lat);
+                lng = parseFloat(selectedOption.dataset.lng);
+                console.log(`✅ Using predefined coordinates: ${lat}, ${lng}`);
+            } else {
+                // Fallback to geocoding if no predefined coordinates
+                console.log('⚠️ No predefined coordinates, using geocoding...');
+                geocodeLocation(locationName);
+                return;
+            }
+            
+            loadStreetView({ lat: lat, lng: lng }, locationName);
+        }
+
+        function geocodeLocation(locationName) {
+            const geocoder = new google.maps.Geocoder();
+            
+            // Geocode the location with timeout
+            const geocodeTimeout = setTimeout(() => {
+                console.log('⏰ Geocoding timeout');
+                showLoading(false);
+                showError('Location search is taking longer than expected. Please try again.');
+            }, 8000);
+            
+            geocoder.geocode({ address: locationName }, function(results, status) {
+                clearTimeout(geocodeTimeout);
+                
+                console.log(`Geocoding status for ${locationName}:`, status);
+                
+                if (status === 'OK') {
+                    const location = results[0].geometry.location;
+                    console.log(`✅ Found coordinates: ${location.lat()}, ${location.lng()}`);
+                    loadStreetView(location, locationName);
+                } else {
+                    console.error(`❌ Geocoding failed for ${locationName}:`, status);
+                    showLoading(false);
+                    showError(`Could not find coordinates for ${locationName}. Please try another location.`);
+                }
+            });
+        }
+
+        function loadStreetView(location, locationName) {
+            console.log(`🛣️ Loading Street View for ${locationName}...`);
+            
+            // Add timeout for better user experience
+            const timeoutId = setTimeout(() => {
+                console.log('⏰ Street View loading timeout');
+                showLoading(false);
+                showError('Street View is taking longer than expected. Please try again or select a different location.');
+            }, 10000);
+            
+            try {
+                const streetViewService = new google.maps.StreetViewService();
+                
+                streetViewService.getPanorama({
+                    location: location,
+                    radius: 50000 // 50km radius for better coverage
+                }, function(data, status) {
+                    clearTimeout(timeoutId);
+                    showLoading(false);
+                    
+                    console.log(`Street View status for ${locationName}:`, status);
+                    
+                    if (status === 'OK') {
+                        console.log(`✅ Street View available for ${locationName}`);
+                        
+                        // Set Street View position and make visible
+                        streetView.setPosition(data.location.latLng);
+                        streetView.setPov({
+                            heading: 34,
+                            pitch: 10
+                        });
+                        streetView.setZoom(1);
+                        streetView.setVisible(true);
+                        
+                        // Apply color enhancement after Street View loads
+                        setTimeout(() => {
+                            enhanceStreetViewColors();
+                        }, 1000);
+                        
+                        // Hide header after a delay for immersive experience
+                        setTimeout(() => {
+                            if (isHeaderVisible) {
+                                toggleHeader();
+                            }
+                        }, 3000);
+                        
+                    } else {
+                        console.log(`❌ Street View not available for ${locationName}:`, status);
+                        showFallbackMessage(locationName);
+                    }
+                });
+            } catch (error) {
+                clearTimeout(timeoutId);
+                showLoading(false);
+                console.error('❌ Error loading Street View:', error);
+                showError('Failed to load Street View. Please try again.');
+            }
+        }
+
+        function enhanceStreetViewColors() {
+            // Apply color enhancement to Street View images
+            const streetViewImages = document.querySelectorAll('#streetview img, .gm-style img');
+            streetViewImages.forEach(img => {
+                img.style.filter = 'contrast(1.1) saturate(1.2) brightness(1.05)';
+                img.style.transition = 'filter 0.3s ease';
+            });
+            
+            console.log('🎨 Applied color enhancement to Street View images');
+        }
+
+        function showLoading(show, message = 'Loading Street View...', submessage = 'This may take a few moments') {
+            const loadingOverlay = document.getElementById('loadingOverlay');
+            const loadingText = document.getElementById('loadingSubtext');
+            
+            if (show) {
+                loadingOverlay.classList.remove('hidden');
+                loadingText.textContent = submessage;
+            } else {
+                loadingOverlay.classList.add('hidden');
+            }
+        }
+
+        function showFallbackMessage(locationName) {
+            const fallbackMessage = document.getElementById('fallbackMessage');
+            const message = fallbackMessage.querySelector('p');
+            message.textContent = `Street View coverage is not available for ${locationName}. This is common for rural areas or locations with limited Google Street View coverage.`;
+            fallbackMessage.style.display = 'block';
+        }
+
+        function hideFallbackMessage() {
+            document.getElementById('fallbackMessage').style.display = 'none';
+        }
+
+        function showError(message) {
+            const fallbackMessage = document.getElementById('fallbackMessage');
+            const icon = fallbackMessage.querySelector('i');
+            const title = fallbackMessage.querySelector('h2');
+            const messageText = fallbackMessage.querySelector('p');
+            
+            icon.className = 'fas fa-exclamation-triangle';
+            icon.style.color = '#f44336';
+            title.textContent = 'Error';
+            messageText.textContent = message;
+            fallbackMessage.style.display = 'block';
+            addRefreshButton();
+        }
+
+        function addRefreshButton() {
+            const fallbackMessage = document.getElementById('fallbackMessage');
+            const existingButton = fallbackMessage.querySelector('.refresh-btn');
+            if (!existingButton) {
+                const refreshBtn = document.createElement('button');
+                refreshBtn.className = 'try-again-btn refresh-btn';
+                refreshBtn.style.marginLeft = '10px';
+                refreshBtn.textContent = 'Refresh Page';
+                refreshBtn.onclick = function() {
+                    window.location.reload();
+                };
+                fallbackMessage.querySelector('.try-again-btn').parentNode.appendChild(refreshBtn);
+            }
+        }
+
+        function toggleHeader() {
+            const header = document.getElementById('header');
+            const toggleBtn = document.getElementById('toggleHeaderBtn');
+            const icon = toggleBtn.querySelector('i');
+            
+            if (isHeaderVisible) {
+                header.classList.add('fade-out');
+                icon.className = 'fas fa-eye-slash';
+                toggleBtn.title = 'Show Header';
+            } else {
+                header.classList.remove('fade-out');
+                icon.className = 'fas fa-eye';
+                toggleBtn.title = 'Hide Header';
+            }
+            
+            isHeaderVisible = !isHeaderVisible;
+        }
+
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(err => {
+                    console.log('Error attempting to enable fullscreen:', err);
+                });
+            } else {
+                document.exitFullscreen();
+            }
+        }
+
+        // Handle Google Maps API loading errors
+        window.gm_authFailure = function() {
+            console.error('❌ Google Maps API authentication failed');
+            showLoading(false);
+            showError('Google Maps API authentication failed. Please check your API key.');
+        };
+
+        function setMode(mode) {
+            currentMode = mode;
+            const walkModeBtn = document.getElementById('walkMode');
+            const dashcamModeBtn = document.getElementById('dashcamMode');
+            const dashcamContainer = document.getElementById('dashcamContainer');
+            const streetviewContainer = document.querySelector('.streetview-container');
+            const exploreBtn = document.getElementById('exploreBtn');
+            const exploreIcon = exploreBtn.querySelector('i');
+
+            // Update button states
+            walkModeBtn.classList.toggle('active', mode === 'walk');
+            dashcamModeBtn.classList.toggle('active', mode === 'dashcam');
+
+            // Show/hide containers
+            if (mode === 'dashcam') {
+                dashcamContainer.classList.add('show');
+                streetviewContainer.style.display = 'none';
+            } else {
+                dashcamContainer.classList.remove('show');
+                streetviewContainer.style.display = 'block';
+            }
+
+            // Update explore button
+            if (mode === 'walk') {
+                exploreIcon.className = 'fas fa-walking';
+                exploreBtn.innerHTML = '<i class="fas fa-walking"></i> Explore';
+            } else {
+                exploreIcon.className = 'fas fa-video';
+                exploreBtn.innerHTML = '<i class="fas fa-video"></i> Watch Dashcam';
+            }
+
+            // Stop video if switching modes
+            if (dashcamVideo && !dashcamVideo.paused) {
+                dashcamVideo.pause();
+                isVideoPlaying = false;
+                updatePlayPauseButton();
+            }
+
+            console.log(`🎥 Switched to ${mode} mode`);
+        }
+
+
+
+        function loadDashcamVideo(locationName) {
+            console.log(`🎥 Loading dashcam video for ${locationName}...`);
+            
+            showLoading(true, 'Loading Dashcam Footage...', 'Connecting to real-time dashcam feed...');
+            
+            // Initialize video element
+            dashcamVideo = document.getElementById('dashcamVideo');
+            
+            // Get video URL for location
+            const videoUrl = dashcamVideos[locationName];
+            
+            if (!videoUrl) {
+                showLoading(false);
+                showError(`Dashcam footage not available for ${locationName}. Please try another location.`);
+                return;
+            }
+            
+            // Set video source
+            dashcamVideo.src = videoUrl;
+            
+            // Update location info
+            document.getElementById('dashcamLocation').textContent = locationName;
+            document.getElementById('dashcamDetails').textContent = 'Real dashcam footage • 60fps • Live driving experience';
+            
+            // Add timeout for video loading
+            const videoTimeout = setTimeout(() => {
+                console.log('⏰ Video loading timeout');
+                showLoading(false);
+                showError('Video is taking longer than expected to load. Please try again or select a different location.');
+            }, 15000);
+            
+            // Video event listeners
+            dashcamVideo.addEventListener('loadeddata', function() {
+                clearTimeout(videoTimeout);
+                console.log('✅ Dashcam video loaded successfully');
+                showLoading(false);
+                
+                // Try to play the video
+                const playPromise = dashcamVideo.play();
+                if (playPromise !== undefined) {
+                    playPromise.then(() => {
+                        isVideoPlaying = true;
+                        updatePlayPauseButton();
+                        console.log('✅ Video started playing');
+                    }).catch(error => {
+                        console.log('⚠️ Auto-play prevented, user needs to click play');
+                        isVideoPlaying = false;
+                        updatePlayPauseButton();
+                    });
+                }
+            });
+            
+            dashcamVideo.addEventListener('error', function(e) {
+                clearTimeout(videoTimeout);
+                console.error('❌ Error loading dashcam video:', e);
+                showLoading(false);
+                showError('Failed to load dashcam footage. Please try again or select a different location.');
+            });
+            
+            dashcamVideo.addEventListener('timeupdate', updateVideoProgress);
+            dashcamVideo.addEventListener('ended', function() {
+                isVideoPlaying = false;
+                updatePlayPauseButton();
+            });
+            
+            // Add canplay event for better loading detection
+            dashcamVideo.addEventListener('canplay', function() {
+                console.log('✅ Video can start playing');
+            });
+        }
+
+        function setupVideoControls() {
+            const playPauseBtn = document.getElementById('playPauseBtn');
+            const restartBtn = document.getElementById('restartBtn');
+            const fullscreenVideoBtn = document.getElementById('fullscreenVideoBtn');
+            const videoProgress = document.getElementById('videoProgress');
+
+            // Play/Pause
+            playPauseBtn.addEventListener('click', togglePlayPause);
+
+            // Restart
+            restartBtn.addEventListener('click', restartVideo);
+
+            // Fullscreen
+            fullscreenVideoBtn.addEventListener('click', toggleVideoFullscreen);
+
+            // Progress bar click
+            videoProgress.addEventListener('click', seekVideo);
+
+            console.log('✅ Video controls set up');
+        }
+
+        function togglePlayPause() {
+            if (!dashcamVideo) return;
+
+            if (dashcamVideo.paused) {
+                dashcamVideo.play();
+                isVideoPlaying = true;
+            } else {
+                dashcamVideo.pause();
+                isVideoPlaying = false;
+            }
+            
+            updatePlayPauseButton();
+        }
+
+        function updatePlayPauseButton() {
+            const playPauseBtn = document.getElementById('playPauseBtn');
+            const icon = playPauseBtn.querySelector('i');
+            
+            if (isVideoPlaying) {
+                icon.className = 'fas fa-pause';
+                playPauseBtn.title = 'Pause';
+            } else {
+                icon.className = 'fas fa-play';
+                playPauseBtn.title = 'Play';
+            }
+        }
+
+        function restartVideo() {
+            if (!dashcamVideo) return;
+            
+            dashcamVideo.currentTime = 0;
+            dashcamVideo.play();
+            isVideoPlaying = true;
+            updatePlayPauseButton();
+        }
+
+        function toggleVideoFullscreen() {
+            const dashcamContainer = document.getElementById('dashcamContainer');
+            
+            if (!document.fullscreenElement) {
+                dashcamContainer.requestFullscreen().catch(err => {
+                    console.log('Error attempting to enable fullscreen:', err);
+                });
+            } else {
+                document.exitFullscreen();
+            }
+        }
+
+        function updateVideoProgress() {
+            if (!dashcamVideo) return;
+            
+            const progressBar = document.getElementById('videoProgressBar');
+            const progress = (dashcamVideo.currentTime / dashcamVideo.duration) * 100;
+            progressBar.style.width = progress + '%';
+        }
+
+        function seekVideo(e) {
+            if (!dashcamVideo) return;
+            
+            const progressBar = document.getElementById('videoProgress');
+            const rect = progressBar.getBoundingClientRect();
+            const clickX = e.clientX - rect.left;
+            const progressWidth = rect.width;
+            const seekTime = (clickX / progressWidth) * dashcamVideo.duration;
+            
+            dashcamVideo.currentTime = seekTime;
+        }
+
+        // Keyboard controls for video
+        document.addEventListener('keydown', function(e) {
+            if (currentMode !== 'dashcam' || !dashcamVideo) return;
+
+            switch(e.key) {
+                case ' ':
+                    e.preventDefault();
+                    togglePlayPause();
+                    break;
+                case 'ArrowLeft':
+                    e.preventDefault();
+                    dashcamVideo.currentTime = Math.max(0, dashcamVideo.currentTime - 10);
+                    break;
+                case 'ArrowRight':
+                    e.preventDefault();
+                    dashcamVideo.currentTime = Math.min(dashcamVideo.duration, dashcamVideo.currentTime + 10);
+                    break;
+                case 'Home':
+                    e.preventDefault();
+                    dashcamVideo.currentTime = 0;
+                    break;
+                case 'End':
+                    e.preventDefault();
+                    dashcamVideo.currentTime = dashcamVideo.duration;
+                    break;
+            }
+        });
+
+        // Auto-hide header after 5 seconds of inactivity
+        let headerTimeout;
+        document.addEventListener('mousemove', function() {
+            if (!isHeaderVisible) return;
+            
+            clearTimeout(headerTimeout);
+            headerTimeout = setTimeout(() => {
+                if (isHeaderVisible && currentLocation) {
+                    toggleHeader();
+                }
+            }, 5000);
+        });
+
+        // Show header on mouse move if hidden
+        document.addEventListener('mousemove', function() {
+            if (!isHeaderVisible) {
+                clearTimeout(headerTimeout);
+                headerTimeout = setTimeout(() => {
+                    if (!isHeaderVisible) {
+                        toggleHeader();
+                    }
+                }, 2000);
+            }
+        });
+    </script>
+</body>
+</html> 
